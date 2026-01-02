@@ -1,0 +1,36 @@
+# ============ 复制这个完整文件，完全覆盖你的原文件，不要做任何修改 ============
+spring:
+  application:
+    name: houduan
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/net%20bar?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 1234
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      connection-timeout: 30000
+      max-lifetime: 1800000
+
+# JWT配置 【无任何引号！！！】 关键修复点
+jwt:
+  secret: dev-secret-key-netbar-admin-2024-min-256-bits-length-required
+  expiration: 86400000
+  header: Authorization
+  token-prefix: Bearer
+
+# Mybatis配置
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.netbar.admin.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+logging:
+  level:
+    com.netbar.admin: DEBUG
+    org.springframework.web: INFO
+    org.springframework.security: DEBUG
