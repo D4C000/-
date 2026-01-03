@@ -1,19 +1,20 @@
 package com.netbar.admin.controller;
 import com.netbar.admin.config.JwtProperties;
 import com.netbar.admin.dto.AdminLoginRequestDTO;
+import com.netbar.admin.dto.member.MemberListQueryDTO;
 import com.netbar.admin.dto.member.MemberRegisterRequestDTO;
+import com.netbar.admin.dto.member.MemberUpdateRequestDTO;
 import com.netbar.admin.entity.Admin;
 import com.netbar.admin.service.AdminService;
 import com.netbar.admin.util.JwtUtil;
 import com.netbar.admin.vo.admin.AdminInfoVO;
 import com.netbar.admin.vo.admin.AdminLoginVO;
+import com.netbar.admin.vo.common.PageVO;
 import com.netbar.admin.vo.common.ResultVO;
 import com.netbar.admin.vo.member.MemberRegisterVO;
+import com.netbar.admin.vo.member.MemberVO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -51,5 +52,30 @@ public class AdminController {
     public ResultVO register( @RequestBody MemberRegisterRequestDTO  request){
         MemberRegisterVO memberRegisterVO = adminService.register(request);
         return success(memberRegisterVO);
+    }
+    /**
+     * 会员列表查询
+     */
+    @GetMapping("/members")
+    public ResultVO<PageVO> page( MemberListQueryDTO query){
+        PageVO pageVO = adminService.page(query);
+        return success(pageVO);
+    }
+    @GetMapping("/members/{memberId}")
+    public ResultVO<MemberVO> find (@PathVariable Long memberId){
+        MemberVO memberVO = adminService.find(memberId);
+        return success(memberVO);
+    }
+    @PutMapping("/members/{memberId}")
+    public ResultVO<Object> update(@PathVariable Long memberId, @RequestBody MemberUpdateRequestDTO request){
+        adminService.update(memberId, request);
+        String message = "更新成功";
+        return success(message);
+    }
+    @DeleteMapping("/members/{memberId}")
+    public ResultVO<Object> delete(@PathVariable Long memberId){
+        adminService.delete(memberId);
+        String message = "操作成功";
+        return success(message);
     }
 }

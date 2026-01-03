@@ -22,7 +22,7 @@ public class MemberListQueryDTO {
     /**
      * 搜索关键词（用户名/手机号）
      */
-    private String keyword;
+    private String username;
 
     /**
      * 状态筛选：ACTIVE(正常), FROZEN(冻结), DELETED(删除)

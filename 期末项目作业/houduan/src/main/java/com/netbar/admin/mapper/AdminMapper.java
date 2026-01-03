@@ -1,5 +1,7 @@
 package com.netbar.admin.mapper;
 
+import com.github.pagehelper.Page;
+import com.netbar.admin.dto.member.MemberListQueryDTO;
 import com.netbar.admin.entity.Admin;
 import com.netbar.admin.entity.Member;
 import com.netbar.admin.vo.member.MemberRegisterVO;
@@ -14,4 +16,15 @@ public interface AdminMapper {
         @Insert("insert into member (username, password, phone, real_name, id_card, balance, status, register_time,last_login_time) " +
                 "values (#{username}, #{password}, #{phone}, #{realName}, #{idCard}, #{balance}, #{status}, #{registerTime},#{lastLoginTime})")
         void register(Member request);
-    }
+
+    Page<Member> page(MemberListQueryDTO query);
+
+    @Select("select id, username, phone, real_name, id_card, balance, status, register_time as registerTime,last_login_time as lastLoginTime from member where id = #{memberId}")
+    Member find(Long memberId);
+
+    @Insert("update member set phone = #{phone}, real_name = #{realName}, status = #{status} where id = #{id}")
+    void update(Member member);
+
+    @Insert("delete from member where id = #{memberId}")
+    void delete(Long memberId);
+}
