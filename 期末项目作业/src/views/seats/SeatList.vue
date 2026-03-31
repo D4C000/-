@@ -72,13 +72,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="300" fixed="right">
+        <el-table-column label="操作" width="350" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleDetail(row.id)">
               详情
             </el-button>
             <el-button link type="primary" size="small" @click="handleEdit(row)">
               编辑
+            </el-button>
+            <el-button link type="success" size="small" @click="handleStartSession(row)" v-if="row.status === 'IDLE'">
+              上机
             </el-button>
             <el-dropdown @command="(cmd) => handleAction(cmd, row)">
               <el-button link type="primary" size="small">
@@ -173,6 +176,47 @@
         <el-button type="primary" @click="handleFaultSubmit">确定</el-button>
       </template>
     </el-dialog>
+    
+    <!-- 上机订单对话框 -->
+    <el-dialog
+      v-model="startSessionDialogVisible"
+      title="创建上机订单"
+      width="500px"
+      @close="handleStartSessionDialogClose"
+    >
+      <el-form
+        ref="startSessionFormRef"
+        :model="startSessionForm"
+        :rules="startSessionRules"
+        label-width="100px"
+      >
+        <el-form-item label="座位信息">
+          <div style="color: #606266; font-size: 14px;">
+            <div>座位编号：{{ currentSeat?.seatNumber }}</div>
+            <div>区域：{{ currentSeat?.area }}</div>
+            <div>每小时价格：<span style="color: #409EFF; font-weight: bold;">¥{{ currentSeat?.pricePerHour }}/小时</span></div>
+          </div>
+        </el-form-item>
+        <el-form-item label="会员ID" prop="memberId">
+          <el-input
+            v-model="startSessionForm.memberId"
+            placeholder="请输入会员ID"
+            @blur="handleStartSessionMemberIdBlur"
+          />
+        </el-form-item>
+        <el-form-item label="会员信息" v-if="startSessionMemberInfo">
+          <div style="color: #606266; font-size: 14px;">
+            <div>用户名：{{ startSessionMemberInfo.username }}</div>
+            <div>手机号：{{ startSessionMemberInfo.phone }}</div>
+            <div>当前余额：<span style="color: #409EFF; font-weight: bold;">¥{{ startSessionMemberInfo.balance }}</span></div>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="startSessionDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleStartSessionSubmit">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -188,8 +232,10 @@ import {
   updateSeatStatus,
   powerOnSeat,
   powerOffSeat,
-  forceStopSeat
+  forceStopSeat,
+  startSession
 } from '@/api/seat'
+import { getMemberDetail } from '@/api/member'
 
 const router = useRouter()
 
@@ -202,6 +248,18 @@ const formRef = ref(null)
 const faultDialogVisible = ref(false)
 const faultFormRef = ref(null)
 const currentSeatId = ref(null)
+const startSessionDialogVisible = ref(false)
+const startSessionFormRef = ref(null)
+const currentSeat = ref(null)
+const startSessionMemberInfo = ref(null)
+
+const startSessionForm = reactive({
+  memberId: ''
+})
+
+const startSessionRules = {
+  memberId: [{ required: true, message: '请输入会员ID', trigger: 'blur' }]
+}
 
 const searchForm = reactive({
   status: '',
@@ -291,6 +349,76 @@ const handleEdit = (row) => {
 
 const handleDetail = (id) => {
   router.push(`/seats/${id}`)
+}
+
+const handleStartSession = (row) => {
+  currentSeat.value = row
+  startSessionForm.memberId = ''
+  startSessionMemberInfo.value = null
+  startSessionDialogVisible.value = true
+}
+
+const handleStartSessionMemberIdBlur = async () => {
+  if (!startSessionForm.memberId) {
+    startSessionMemberInfo.value = null
+    return
+  }
+  
+  try {
+    const res = await getMemberDetail(startSessionForm.memberId)
+    if (res.code === 200) {
+      startSessionMemberInfo.value = res.data
+    } else {
+      startSessionMemberInfo.value = null
+      ElMessage.warning('会员不存在')
+    }
+  } catch (error) {
+    startSessionMemberInfo.value = null
+    if (error.response?.status !== 404) {
+      ElMessage.error('查询会员信息失败')
+    }
+  }
+}
+
+const handleStartSessionSubmit = async () => {
+  if (!startSessionFormRef.value) return
+  
+  await startSessionFormRef.value.validate(async (valid) => {
+    if (valid) {
+      if (!currentSeat.value) {
+        ElMessage.error('座位信息丢失')
+        return
+      }
+      
+      try {
+        const res = await startSession({
+          seatId: currentSeat.value.id,
+          memberId: Number(startSessionForm.memberId)
+        })
+        
+        if (res.code === 200) {
+          ElMessage.success('上机成功')
+          startSessionDialogVisible.value = false
+          resetStartSessionForm()
+          fetchData() // 刷新列表
+        }
+      } catch (error) {
+        console.error('上机失败:', error)
+        ElMessage.error(error.response?.data?.message || '上机失败')
+      }
+    }
+  })
+}
+
+const handleStartSessionDialogClose = () => {
+  resetStartSessionForm()
+}
+
+const resetStartSessionForm = () => {
+  startSessionForm.memberId = ''
+  startSessionMemberInfo.value = null
+  currentSeat.value = null
+  startSessionFormRef.value?.resetFields()
 }
 
 const handleAction = async (command, row) => {

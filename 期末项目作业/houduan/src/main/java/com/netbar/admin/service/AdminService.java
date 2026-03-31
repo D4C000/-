@@ -6,6 +6,7 @@ import com.netbar.admin.dto.member.MemberRegisterRequestDTO;
 import com.netbar.admin.dto.member.MemberUpdateRequestDTO;
 import com.netbar.admin.entity.Admin;
 import com.netbar.admin.vo.common.PageVO;
+import com.netbar.admin.vo.member.MemberListItemVO;
 import com.netbar.admin.vo.member.MemberRegisterVO;
 import com.netbar.admin.vo.member.MemberVO;
 import org.springframework.stereotype.Service;
@@ -16,11 +17,11 @@ public interface AdminService {
 
     MemberRegisterVO register(MemberRegisterRequestDTO request);
 
-    PageVO page(MemberListQueryDTO query);
+    PageVO<MemberListItemVO> page(MemberListQueryDTO query);
 
     MemberVO find(Long memberId);
 
     void update(Long memberId, MemberUpdateRequestDTO request);
 
-    void delete(Long memberId);
+    void delete(Long memberId, String action);
 }

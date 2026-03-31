@@ -48,6 +48,9 @@ public class AdminController {
         AdminLoginVO adminLoginVO = new AdminLoginVO(token, adminInfoVO);
         return ResultVO.success(adminLoginVO);
     }
+    /**
+     * 会员注册
+     */
     @PostMapping("/members/register")
     public ResultVO register( @RequestBody MemberRegisterRequestDTO  request){
         MemberRegisterVO memberRegisterVO = adminService.register(request);
@@ -57,24 +60,33 @@ public class AdminController {
      * 会员列表查询
      */
     @GetMapping("/members")
-    public ResultVO<PageVO> page( MemberListQueryDTO query){
+    public ResultVO<PageVO> page(MemberListQueryDTO query){
         PageVO pageVO = adminService.page(query);
         return success(pageVO);
     }
+    /**
+     * 获取会员详情
+     */
     @GetMapping("/members/{memberId}")
     public ResultVO<MemberVO> find (@PathVariable Long memberId){
         MemberVO memberVO = adminService.find(memberId);
         return success(memberVO);
     }
+    /**
+     * 更新会员信息
+     */
     @PutMapping("/members/{memberId}")
     public ResultVO<Object> update(@PathVariable Long memberId, @RequestBody MemberUpdateRequestDTO request){
         adminService.update(memberId, request);
         String message = "更新成功";
         return success(message);
     }
+    /**
+     * 删除会员
+     */
     @DeleteMapping("/members/{memberId}")
-    public ResultVO<Object> delete(@PathVariable Long memberId){
-        adminService.delete(memberId);
+    public ResultVO<Object> delete(@PathVariable Long memberId, @RequestParam(required = false) String action){
+        adminService.delete(memberId, action);
         String message = "操作成功";
         return success(message);
     }

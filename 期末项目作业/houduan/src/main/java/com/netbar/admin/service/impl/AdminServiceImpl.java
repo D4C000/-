@@ -49,13 +49,26 @@ public class AdminServiceImpl implements AdminService {
     }
 
     public PageVO page(MemberListQueryDTO query) {
-
         PageHelper.startPage(query.getPage(), query.getSize());
         Page<Member> page = adminMapper.page(query);
         long total = page.getTotal();
-        List< Member> list = page.getResult();
+        List<Member> list = page.getResult();
 
-        return new PageVO(total, query.getPage(), query.getSize(), list);
+        // 转换为VO
+        List<com.netbar.admin.vo.member.MemberListItemVO> voList = list.stream().map(member -> {
+            return new com.netbar.admin.vo.member.MemberListItemVO(
+                    member.getId(),
+                    member.getUsername(),
+                    member.getPhone(),
+                    member.getRealName(),
+                    member.getBalance(),
+                    member.getStatus(),
+                    member.getRegisterTime(),
+                    member.getLastLoginTime()
+            );
+        }).collect(java.util.stream.Collectors.toList());
+
+        return new PageVO(total, query.getPage(), query.getSize(), voList);
     }
 
     public MemberVO find(Long memberId) {
@@ -75,7 +88,22 @@ public class AdminServiceImpl implements AdminService {
         adminMapper.update(member);
     }
 
-    public void delete(Long memberId) {
-        adminMapper.delete(memberId);
+    public void delete(Long memberId, String action) {
+        if ("FREEZE".equals(action)) {
+            // 冻结会员
+            Member member = new Member();
+            member.setId(memberId);
+            member.setStatus(MemberStatusEnum.FROZEN);
+            adminMapper.updateStatus(member);
+        } else if ("DELETE".equals(action)) {
+            // 删除会员（逻辑删除）
+            Member member = new Member();
+            member.setId(memberId);
+            member.setStatus(MemberStatusEnum.DELETED);
+            adminMapper.updateStatus(member);
+        } else {
+            // 默认删除
+            adminMapper.delete(memberId);
+        }
     }
 }

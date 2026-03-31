@@ -2,7 +2,13 @@
   <div class="recharge-list">
     <el-card>
       <template #header>
-        <span>充值管理</span>
+        <div class="card-header">
+          <span>充值管理</span>
+          <el-button type="primary" @click="handleAddRecharge">
+            <el-icon><Plus /></el-icon>
+            添加充值
+          </el-button>
+        </div>
       </template>
       
       <!-- 搜索栏 -->
@@ -87,17 +93,98 @@
         />
       </div>
     </el-card>
+    
+    <!-- 添加充值对话框 -->
+    <el-dialog
+      v-model="rechargeDialogVisible"
+      title="添加充值"
+      width="500px"
+      @close="handleRechargeDialogClose"
+    >
+      <el-form
+        ref="rechargeFormRef"
+        :model="rechargeForm"
+        :rules="rechargeRules"
+        label-width="100px"
+      >
+        <el-form-item label="会员ID" prop="memberId">
+          <el-input
+            v-model="rechargeForm.memberId"
+            placeholder="请输入会员ID"
+            @blur="handleMemberIdBlur"
+          />
+        </el-form-item>
+        <el-form-item label="会员信息" v-if="memberInfo">
+          <div style="color: #606266; font-size: 14px;">
+            <div>用户名：{{ memberInfo.username }}</div>
+            <div>手机号：{{ memberInfo.phone }}</div>
+            <div>当前余额：<span style="color: #409EFF; font-weight: bold;">¥{{ memberInfo.balance }}</span></div>
+          </div>
+        </el-form-item>
+        <el-form-item label="充值金额" prop="amount">
+          <el-input-number
+            v-model="rechargeForm.amount"
+            :min="0.01"
+            :precision="2"
+            :step="10"
+            placeholder="请输入充值金额"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="支付方式" prop="paymentMethod">
+          <el-select v-model="rechargeForm.paymentMethod" placeholder="请选择支付方式" style="width: 100%">
+            <el-option label="现金" value="CASH" />
+            <el-option label="支付宝" value="ALIPAY" />
+            <el-option label="微信" value="WECHAT" />
+            <el-option label="银行卡" value="BANK" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input
+            v-model="rechargeForm.remark"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入备注（可选）"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="rechargeDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleRechargeSubmit">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { Search } from '@element-plus/icons-vue'
-import { getRechargeRecords } from '@/api/recharge'
+import { ElMessage } from 'element-plus'
+import { Search, Plus } from '@element-plus/icons-vue'
+import { getRechargeRecords, rechargeMember } from '@/api/recharge'
+import { getMemberDetail } from '@/api/member'
 
 const loading = ref(false)
 const tableData = ref([])
 const dateRange = ref([])
+const rechargeDialogVisible = ref(false)
+const rechargeFormRef = ref(null)
+const memberInfo = ref(null)
+
+const rechargeForm = reactive({
+  memberId: '',
+  amount: null,
+  paymentMethod: '',
+  remark: ''
+})
+
+const rechargeRules = {
+  memberId: [{ required: true, message: '请输入会员ID', trigger: 'blur' }],
+  amount: [
+    { required: true, message: '请输入充值金额', trigger: 'blur' },
+    { type: 'number', min: 0.01, message: '充值金额必须大于0', trigger: 'blur' }
+  ],
+  paymentMethod: [{ required: true, message: '请选择支付方式', trigger: 'change' }]
+}
 
 const searchForm = reactive({
   memberId: '',
@@ -177,6 +264,73 @@ const getPaymentMethodText = (method) => {
   return textMap[method] || method
 }
 
+const handleAddRecharge = () => {
+  rechargeDialogVisible.value = true
+  resetRechargeForm()
+}
+
+const handleMemberIdBlur = async () => {
+  if (!rechargeForm.memberId) {
+    memberInfo.value = null
+    return
+  }
+  
+  try {
+    const res = await getMemberDetail(rechargeForm.memberId)
+    if (res.code === 200) {
+      memberInfo.value = res.data
+    } else {
+      memberInfo.value = null
+      ElMessage.warning('会员不存在')
+    }
+  } catch (error) {
+    memberInfo.value = null
+    if (error.response?.status !== 404) {
+      ElMessage.error('查询会员信息失败')
+    }
+  }
+}
+
+const handleRechargeSubmit = async () => {
+  if (!rechargeFormRef.value) return
+  
+  await rechargeFormRef.value.validate(async (valid) => {
+    if (valid) {
+      try {
+        const res = await rechargeMember({
+          memberId: Number(rechargeForm.memberId),
+          amount: rechargeForm.amount,
+          paymentMethod: rechargeForm.paymentMethod,
+          remark: rechargeForm.remark || undefined
+        })
+        
+        if (res.code === 200) {
+          ElMessage.success('充值成功')
+          rechargeDialogVisible.value = false
+          resetRechargeForm()
+          fetchData() // 刷新列表
+        }
+      } catch (error) {
+        console.error('充值失败:', error)
+        ElMessage.error(error.response?.data?.message || '充值失败')
+      }
+    }
+  })
+}
+
+const handleRechargeDialogClose = () => {
+  resetRechargeForm()
+}
+
+const resetRechargeForm = () => {
+  rechargeForm.memberId = ''
+  rechargeForm.amount = null
+  rechargeForm.paymentMethod = ''
+  rechargeForm.remark = ''
+  memberInfo.value = null
+  rechargeFormRef.value?.resetFields()
+}
+
 onMounted(() => {
   fetchData()
 })
@@ -184,6 +338,12 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .recharge-list {
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
   .search-form {
     margin-bottom: 20px;
   }

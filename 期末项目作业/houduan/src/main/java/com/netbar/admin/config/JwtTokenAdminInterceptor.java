@@ -22,9 +22,10 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
     private static final String HEADER_NAME = "Authorization";
     private static final String TOKEN_PREFIX = "Bearer ";
 
+    // 拦截器
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        String header = request.getHeader(HEADER_NAME);
+        String header = request.getHeader(HEADER_NAME);// 从请求头中获取Token
         String token = null;
         if (header != null && header.startsWith(TOKEN_PREFIX)) {
             token = header.substring(TOKEN_PREFIX.length()).trim();

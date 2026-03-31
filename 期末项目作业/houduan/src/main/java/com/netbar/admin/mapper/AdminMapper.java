@@ -19,12 +19,21 @@ public interface AdminMapper {
 
     Page<Member> page(MemberListQueryDTO query);
 
-    @Select("select id, username, phone, real_name, id_card, balance, status, register_time as registerTime,last_login_time as lastLoginTime from member where id = #{memberId}")
+    @Select("select id, username, phone, real_name, id_card, balance, status, register_time as registerTime, last_login_time as lastLoginTime, total_recharge as totalRecharge, total_consume as totalConsume from member where id = #{memberId}")
     Member find(Long memberId);
 
-    @Insert("update member set phone = #{phone}, real_name = #{realName}, status = #{status} where id = #{id}")
+    @org.apache.ibatis.annotations.Update("update member set phone = #{phone}, real_name = #{realName}, status = #{status} where id = #{id}")
     void update(Member member);
 
-    @Insert("delete from member where id = #{memberId}")
+    @org.apache.ibatis.annotations.Update("update member set status = #{status} where id = #{id}")
+    void updateStatus(Member member);
+
+    @org.apache.ibatis.annotations.Delete("delete from member where id = #{memberId}")
     void delete(Long memberId);
+
+    /**
+     * 更新会员余额和累计充值
+     */
+    @org.apache.ibatis.annotations.Update("UPDATE member SET balance = #{balance}, total_recharge = #{totalRecharge}, total_consume = #{totalConsume} WHERE id = #{id}")
+    void updateMemberBalance(Member member);
 }

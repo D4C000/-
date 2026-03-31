@@ -78,3 +78,12 @@ export const getSeatSessions = (params) => {
   })
 }
 
+// 创建上机订单（让会员上机）
+export const startSession = (data) => {
+  return request({
+    url: '/seats/start-session',
+    method: 'post',
+    data
+  })
+}
+
